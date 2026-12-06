@@ -2,7 +2,7 @@
 
 **Beyond Random C4: Fragility, Coverage and Domain in GPTQ Calibration Data** (COE549 final project, Mohamed Darwish)
 
-Post-training quantization methods such as GPTQ use a small calibration set to decide how to round the weights. The usual set is 128 random C4 segments. This project asks which calibration texts GPTQ should see, and separates two questions: the kind of text (adding math) and the choice of individual texts. Every candidate text is scored with one pass of the full-precision model, using a fragility score (the size of the largest token activations in early layers, which predicts how much 3-bit quantization damages the text) and outlier-channel coverage (after CoverCal; Akter et al., 2026). Chang et al. (2025) showed that per-input quantization errors can be predicted from the full-precision model; our fragility score is a different signal of this kind. The combined selection score is called **FragCov** (fragility-weighted coverage).
+Post-training quantization methods such as GPTQ use a small calibration set to decide how to round the weights. The usual set is 128 random C4 segments. This project asks which calibration texts GPTQ should see, and separates two questions: the kind of text (adding math) and the choice of individual texts. Every candidate text is scored with one pass of the full-precision model, using a fragility score (the size of the largest token activations in a layer window chosen per model, which predicts how much 3-bit quantization damages the text) and outlier-channel coverage (after CoverCal; Akter et al., 2026). Chang et al. (2025) showed that per-input quantization errors can be predicted from the full-precision model; our fragility score is a different signal of this kind. The combined selection score is called **FragCov** (fragility-weighted coverage).
 
 ## Setup
 
@@ -44,7 +44,7 @@ GSM8K accuracy (%), mean over draws; perplexity on WikiText-2 (lower is better).
 - **Selecting texts matters much less:** within the fixed 96 + 32 mix, strategies change GSM8K by -4.0 to +4.5 points. FragCov's +4.5 at 1.5B 3-bit has p = 0.004 over questions but p = 0.074 when draws are also resampled (+3.0, p = 0.18 with 5 draws).
 - **0.5B 4-bit:** one FragCov draw switched the model to a terse answer format (16.2%); the other four tie random mix. Random C4 showed the same format switch once.
 
-Details per stage are in `results/`.
+Details per stage are in `results/`; per-question results are in `results/per_question/` and the calibration sets in `data/`.
 
 ## Repository layout
 
@@ -66,7 +66,11 @@ notebooks/
   23-26_qwen05b_*.ipynb                   0.5B 4-bit diagnosis, alpha 0.3, extra draws
   27_all_stages_strict_bootstrap.ipynb    stricter bootstrap over draws and questions, all stages
   28_stage1_extra_seeds.ipynb             draws 3 and 4 at 1.5B 3-bit
+data/
+  pool_meta.json                          source of every candidate segment (C4 document and offset, or GSM8K problems)
+  calibration_sets/                       pool indices chosen by each strategy and draw, per model
 results/
+  per_question/                           per-question GSM8K and ARC-Easy results of every run (used by the bootstrap tests)
   stage0_baselines.md                     FP16, RTN, GPTQModel and our GPTQ
   stage1_detection_and_scores.md          pool, scores, calibration-set diagnostics
   stage1_strategies.md                    stage 1 results
